@@ -170,6 +170,23 @@ describe("native currency formatting", () => {
     expect(formatNative(1_999_999_500_000_000_000n, robinhood)).toBe("1.999999");
   });
 
+  it("only calls an amount dust when it is below the epsilon", () => {
+    // The whole part decides. A fraction whose first maxDecimals digits are all
+    // zero is still not dust when there are whole units in front of it.
+    expect(formatNative(1_000_000_100_000_000_000n, robinhood)).toBe("1");
+    expect(formatNative(1_000_000_000_000_000_001n, robinhood)).toBe("1");
+    expect(formatNative(42_000_000_500_000_000_000n, robinhood)).toBe("42");
+    expect(formatNative(-1_000_000_100_000_000_000n, robinhood)).toBe("-1");
+    // Genuinely below the epsilon, so the dust form still applies.
+    expect(formatNative(100_000_000_000n, robinhood)).toBe("<0.000001");
+  });
+
+  it("formats whole units when maxDecimals is 0", () => {
+    expect(formatNative(1_500_000_000_000_000_000n, robinhood, { maxDecimals: 0 })).toBe("1");
+    expect(formatNative(1n, robinhood, { maxDecimals: 0 })).toBe("<1");
+    expect(formatNative(0n, robinhood, { maxDecimals: 0 })).toBe("0");
+  });
+
   it("round-trips whole and fractional amounts", () => {
     expect(parseNative("1.5", robinhood)).toBe(1_500_000_000_000_000_000n);
     expect(parseNative("0", robinhood)).toBe(0n);
