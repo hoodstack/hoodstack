@@ -41,8 +41,14 @@ export function formatNative(
   const truncated = fraction.slice(0, maxDecimals).replace(/0+$/, "");
 
   // Truncation, not rounding: never display more value than is actually there.
-  if (!truncated && wei !== 0n) {
-    const epsilon = `0.${"0".repeat(maxDecimals - 1)}1`;
+  //
+  // Only a value below the epsilon renders as `<epsilon`. A non-zero whole part
+  // means the amount is not dust, however many of its leading fractional digits
+  // are zero: 1.0000001 truncates to `1`, it is not `<0.000001`.
+  if (!truncated && wei !== 0n && (whole === "0" || whole === "-0")) {
+    // `maxDecimals: 0` asks for whole units, where the smallest displayable
+    // amount is 1 and there is no fractional epsilon to build.
+    const epsilon = maxDecimals > 0 ? `0.${"0".repeat(maxDecimals - 1)}1` : "1";
     return `${negative ? ">-" : "<"}${epsilon}${suffix}`;
   }
 
